@@ -1,0 +1,63 @@
+	              
+                       i need to limit letters in word
+	                     _______________________________
+
+
+1. Using CSS text-overflow (for truncating with ellipsis)
+<div class="truncate">
+  Supercalifragilisticexpialidocious
+</div>
+
+<style>
+  .truncate {
+    width: 150px; /* Adjust the width to your needs */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+</style>
+
+
+
+2. Using CSS ch for Fixed Character Length
+<div class="limited-chars">
+  Supercalifragilisticexpialidocious
+</div>
+
+<style>
+  .limited-chars {
+    width: 10ch; /* Display 10 characters */
+    white-space: nowrap;
+    overflow: hidden;
+  }
+</style>
+
+___________________________________________________________
+###########################################################
+___________________________________________________________
+
+
+
+Как можно сделать так чтобы высоты колумов были одинаковы 
+в бутстрап row>col?
+___________________________________________________________
+
+  <div class="row align-items-stretch">
+    <div class="col-3">
+      <div class="h-100">
+      ....
+      </div>
+    </div>
+    <div class="col-3">
+      <div class="h-100">
+      .....
+      </div>
+    </div>
+  </div>
+ 
+___________________________________________________________
+###########################################################
+___________________________________________________________
+
+
+

@@ -1,0 +1,1050 @@
+					Что такое асинхронный функция 
+					______________________________
+					
+Асинхронная функция (или async function) — это функция в JavaScript, 
+которая всегда возвращает промис и позволяет использовать ключевое 
+слово await внутри себя. Это нужно для удобной работы с асинхронным 
+кодом — например, когда ты делаешь запрос на сервер или работаешь 
+с таймерами.
+
+📌 Как выглядит:
+async function getData() {
+  const response = await fetch('https://api.example.com/data');
+  const result = await response.json();
+  console.log(result);
+}
+
+🔍 Что делает async:
+*превращает обычную функцию в такую, которая всегда возвращает промис
+*позволяет использовать await внутри — чтобы "дождаться" выполнения промиса
+
+📌 Что делает await:
+*останавливает выполнение функции до тех пор, пока промис не завершится
+*позволяет писать асинхронный код как синхронный — более читаемо
+
+
+🔁 Без async/await пришлось бы писать:
+fetch('https://api.example.com/data')
+  .then(response => response.json())
+  .then(result => console.log(result))
+  .catch(error => console.error(error));
+ 
+ 
+🔧 Пример: Получение данных в Angular с async/await
+1. Сервис data.service.ts
+
+import { HttpClient } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+
+@Injectable({ providedIn: 'root' })
+export class DataService {
+  constructor(private http: HttpClient) {}
+
+  async getData(): Promise<any> {
+    try {
+      const response = await this.http.get('https://nvjfde').toPromise();
+      return response;
+    } catch (error) {
+      console.error('Ошибка при получении данных:', error);
+      throw error;
+    }
+  }
+}
+
+
+🔹 Метод toPromise() превращает Observable в Promise, чтобы 
+   можно было использовать await.
+   
+
+
+2. Компонент app.component.ts
+import { Component, OnInit } from '@angular/core';
+import { DataService } from './data.service';
+
+@Component({
+  selector: 'app-root',
+  template: `<pre>{{ data | json }}</pre>`
+})
+export class AppComponent implements OnInit {
+  data: any;
+
+  constructor(private dataService: DataService) {}
+
+  async ngOnInit() {
+    this.data = await this.dataService.getData();
+  }
+}
+
+✅ Что тут происходит:
+*ngOnInit стал async, чтобы мы могли использовать await
+*dataService.getData() возвращает Promise, который мы "ждём"
+результат сохраняем в this.data и выводим на экран
+
+
+________________________________________________________
+########################################################
+--------------------------------------------------------
+
+someService()
+  .pipe(
+    finalize(() => this.someMethod())
+  )
+  .subscribe((data) => {
+    this.data = data;
+  });
+
+finalize вызывается один раз при завершении Observable, 
+независимо от того, произошло это по .complete() или по .error().
+
+❗ Важно:
+Метод, который ты вызываешь в finalize, не должен зависеть от 
+данных стрима, потому что finalize не получает аргументов. Он 
+вызывается просто как () => { ... } без next, error или complete.
+
+________________________________________________________
+########################################################
+--------------------------------------------------------
+
+				  what for we need skip(1) in rxjs
+				  ________________________________
+				  
+In RxJS, the skip(1) operator is used to ignore the first emission
+from an observable and only emit the subsequent ones.
+🔧 Use case:
+You typically use skip(1) when:
+*The first value is not meaningful or is a default/initial value you
+ want to ignore.
+*You're listening to something like a FormControl.valueChanges, but 
+ you don’t want to react immediately on component init.
+ 
+🧠 Example: FormControl in Angular
+this.form.get('email')!.valueChanges
+  .pipe(skip(1))
+  .subscribe(value => {
+    console.log('Email changed:', value);
+  });
+  
+  *The first value emitted is the initial value (e.g., prefilled or 
+   null).
+  *skip(1) ensures that your logic only runs when the user actually 
+   changes the value, not when the form is initialized.
+   
+ 🔁 Another example:
+ of(1, 2, 3).pipe(skip(1)).subscribe(console.log);
+ // Output: 2, 3
+
+💡 When not to use skip(1):
+*If you need to always react to all values (including the first), 
+ you shouldn’t use skip.
+*Let me know what specific use case you have — I can tell you if 
+ skip(1) is right for it.
+
+					   does exist also skip(2)
+					   _______________________
+
+Yes, absolutely — skip(2) does exist in RxJS. It works exactly like 
+skip(1), but it skips the first 2 emissions instead of just 1.
+
+✅ Example:
+import { of } from 'rxjs';
+import { skip } from 'rxjs/operators';
+
+of(10, 20, 30, 40)
+  .pipe(skip(2))
+  .subscribe(console.log);
+
+Output:
+30
+40
+
+*10 and 20 are skipped
+*The observable starts emitting from the third value (30).
+
+🔄 General behavior:
+observable.pipe(skip(n)) 
+Skips the first n values from the stream, then emits the rest.
+
+______________________________________________________________
+##############################################################
+______________________________________________________________
+
+import { Input } from '@angular/core';
+import { Product } from './models/product.model'; // пример
+
+export class SomeComponent {
+
+private _prdct!: Product;//or `Product | null` if could be empty
+
+  @Input()
+  set product(val: Product) {
+    this._prdct = val;
+  }
+
+  get product(): Product {
+    return this._prdct;
+  }
+}
+
+______________________________________________________________
+##############################################################
+______________________________________________________________
+
+
+⚙️ 1. Простой пример Angular-запроса
+// book.service.ts
+import { HttpClient } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+
+@Injectable({ providedIn: 'root' })
+export class BookService {
+  constructor(private http: HttpClient) {}
+
+  getBooks() {
+    return this.http.get('https://api.example.com/books');
+  }
+}
+
+
+
+// book.component.ts
+this.bookService.getBooks().subscribe({
+  next: data => console.log('Получены книги:', data),
+  error: err => console.error('Ошибка:', err),
+  complete: () => console.log('Запрос завершён')
+});
+
+______________________________________________________________
+##############################################################
+______________________________________________________________
+
+🧠 2. Что такое strict-origin-when-cross-origin
+Когда браузер отправляет запрос на другой домен (например, 
+ты на localhost:4200, а API — на api.example.com),
+он решает — отправлять ли заголовок Referer и в каком виде.
+
+Политика strict-origin-when-cross-origin говорит:
+
+если запрос уходит на другой домен, отправь в заголовке 
+Referer только origin, без деталей 
+(например, без ?token=abc123 в URL).
+
+📌 Это сделано в целях безопасности — чтобы твои токены,
+параметры и приватные данные не "утекали" на другой сайт.
+
+👨‍💻 Ты можешь увидеть это в DevTools → вкладка Network → 
+клик по запросу → вкладка Headers → Referrer Policy.
+
+🟡 3. Что означает 204 No Content
+Это стандартный HTTP-статус, который говорит:
+«Я (сервер) получил твой запрос, всё ок, но у меня нет 
+данных, которые тебе нужно показать».
+
+📌 Это не ошибка. Например:
+*ты отправил DELETE — сервер удалил запись и вернул 204
+*ты сделал POST, сервер всё сохранил, но не хочет ничего 
+ возвращать
+ 
+ Angular просто не получит тело ответа, и переменная res 
+ будет undefined или null.
+ 
+ 🧪 4. Как отлаживать это через DevTools
+Открой Chrome → F12 → вкладка Network → найди запрос →
+кликни по нему:
+
+*вкладка Headers — заголовки запроса и ответа
+*вкладка Response — тело ответа
+*вкладка Status — будет видно 204, 200, 403 и т.д.
+
+Вот что ты увидишь:
+Status: 204 No Content
+Referrer Policy: strict-origin-when-cross-origin
+📌 Это значит, что Angular успешно отправил запрос, но 
+	сервер не вернул тело — и всё нормально!
+
+______________________________________________________________
+##############################################################
+______________________________________________________________
+
+если ты хочешь отображать время по нулевому меридиану (UTC)
+
+const now = new Date();
+const utcTime = now.toUTCString();
+console.log(utcTime); // Пример: Wed, 23 Jul 2025 12:34:56 GMT
+
+______________________________________________________________
+##############################################################
+______________________________________________________________
+
+map((products) => {
+  return products.forEach((item) => {
+    item.id = item.id + 100;
+  });
+})
+
+Я вижу у тебя тут проблема в map:
+❌ forEach возвращает undefined, поэтому твой map отдаёт 
+undefined вместо списка продуктов, и в subscribe в итоге
+приходит undefined.
+
+
+
+✅ Исправленный вариант
+Нужно использовать map правильно и вернуть массив:
+
+this.productService
+  .search({ brandId, sortKey, sortDirection })
+  .pipe(
+    takeUntil(this.unSubscribe),
+    map((products) => {
+      return products.map((item) => ({
+        ...item,
+        id: item.id + 100,
+      }));
+    }),
+    finalize(() => {
+      this.isLoading = false;
+    })
+  )
+  .subscribe((products) => {
+    this.products = products;
+    this.filteredProducts = [...this.products];
+  });
+  
+
+  
+  
+🔑 Что изменил:
+Использовал products.map() вместо forEach, чтобы вернуть
+новый массив.
+	
+Добавил ...item, чтобы не мутировать исходный объект 
+(если нужна иммутабельность).
+
+Теперь в subscribe придёт нормальный массив.
+
+                 
+                 what if i want to add a new property?
+                 ______________________________________
+                 
+Отличный вопрос 👌 Если ты хочешь добавить новое свойство в 
+каждый объект, а не менять старые, тоже используем map.
+
+Например, пусть новое свойство называется isSelected и по 
+умолчанию оно будет false:
+
+✅ Добавляем новое свойство
+
+this.productService
+  .search({ brandId, sortKey, sortDirection })
+  .pipe(
+    takeUntil(this.unSubscribe),
+    map((products) => {
+      return products.map((item) => ({
+        ...item,              // копируем старые свойства
+        isSelected: false,    // добавляем новое свойство
+      }));
+    }),
+    finalize(() => {
+      this.isLoading = false;
+    })
+  )
+  .subscribe((products) => {
+    this.products = products;
+    this.filteredProducts = [...this.products];
+  });
+
+
+🔥 Если хочешь мутировать объекты (не создавать новые):
+
+this.productService
+  .search({ brandId, sortKey, sortDirection })
+  .pipe(
+    takeUntil(this.unSubscribe),
+    map((products) => {
+      products.forEach((item) => {
+        item.isSelected = false; 
+      });
+      return products; // возвращаем исходный массив
+    }),
+    finalize(() => {
+      this.isLoading = false;
+    })
+  )
+  .subscribe((products) => {
+    this.products = products;
+    this.filteredProducts = [...this.products];
+  });
+this.productService
+  .search({ brandId, sortKey, sortDirection })
+  .pipe(
+    takeUntil(this.unSubscribe),
+    map((products) => {
+      products.forEach((item) => {
+        item.isSelected = false; 
+      });
+      return products; 
+    }),
+    finalize(() => {
+      this.isLoading = false;
+    })
+  )
+  .subscribe((products) => {
+    this.products = products;
+    this.filteredProducts = [...this.products];
+  });
+
+
+✅ Рекомендую первый вариант с ...item – он иммутабельный, и у 
+тебя не будет багов с Angular Change Detection.
+
+✅ Добавляем несколько новых свойств
+Предположим, тебе нужно:
+
+isSelected: false — для выбора в UI
+displayName: item.name + ' (новинка)' — для отображения
+discountPrice: item.price * 0.9 — вычисляем цену со скидкой
+
+
+this.productService
+  .search({ brandId, sortKey, sortDirection })
+  .pipe(
+    takeUntil(this.unSubscribe),
+    map((products) => {
+      return products.map((item) => ({
+        ...item,                                 
+        displayName: `${item.name} (новинка)`,   
+        discountPrice: item.price * 0.9,         
+      }));
+    }),
+    finalize(() => {
+      this.isLoading = false;
+    })
+  )
+  .subscribe((products) => {
+    this.products = products;
+    this.filteredProducts = [...this.products];
+  });
+
+
+✅ Если нужно мутировать объекты напрямую
+
+this.productService
+  .search({ brandId, sortKey, sortDirection })
+  .pipe(
+    takeUntil(this.unSubscribe),
+    map((products) => {
+      products.forEach((item) => {
+        item.isSelected = false;
+        item.displayName = `${item.name} (новинка)`;
+        item.discountPrice = item.price * 0.9;
+      });
+      return products; // возвращаем исходный массив
+    }),
+    finalize(() => {
+      this.isLoading = false;
+    })
+  )
+  .subscribe((products) => {
+    this.products = products;
+    this.filteredProducts = [...this.products];
+  });
+  
+______________________________________________________________
+##############################################################
+______________________________________________________________
+
+       why we nee braces () after => products.map((item) => ({
+       _______________________________________________________
+       
+       
+Отличный вопрос 🔥 Ты спрашиваешь про скобки вокруг 
+(item) => ({ ... }) — это очень частая путаница у всех, 
+кто пишет на JavaScript/TypeScript. Давай объясню как 
+разработчик 👨‍💻:
+
+🚨 Почему нужны скобки вокруг { ... } в map?
+
+В стрелочных функциях {} по умолчанию считается началом 
+тела функции, а не объектом.
+
+
+❌ Если написать без скобок:
+products.map(item => { 
+  ...item, 
+  isSelected: false 
+});
+
+JavaScript подумает, что это тело функции, а ...item вне
+контекста — синтаксическая ошибка.
+
+✅ Чтобы вернуть объект, используем ():
+products.map(item => ({
+  ...item,
+  isSelected: false
+}));
+Скобки () здесь говорят JavaScript:
+➡️ "Это не блок кода, это литерал объекта, который 
+надо вернуть из функции".
+
+🔥 Запомни правило
+Без скобок:
+item => { key: value } // тело функции
+⛔ Это воспринимается как блок кода, а не возврат объекта.
+
+Со скобками:
+item => ({ key: value }) // возвращает объект
+✅ Возвращает объект прямо из функции.
+
+
+
+      is possible implement same functionality without ()?
+      ___________________________________________________
+      
+ ✅ Отличный вопрос! Да, можно реализовать то же самое без 
+ скобок (), но тебе придётся немного изменить синтаксис. 
+ Скобки нужны только из-за того, что стрелочные функции не 
+ различают “тело функции” и “объект” без подсказки.
+
+Вот как можно обойтись без скобок:
+
+✅ Вариант 1: использовать function вместо стрелочной
+Если ты напишешь через обычную function, то return 
+решает проблему:
+
+products.map(function (item) {
+  return {
+    ...item,
+    isSelected: false
+  };
+});
+✅ Здесь return явно говорит: "верни этот объект". 
+Скобки () не нужны.
+
+✅ Вариант 2: оставить стрелочную функцию и использовать 
+return
+В стрелочной тоже можно обойтись без скобок, если добавить
+фигурные скобки и return:
+
+products.map((item) => {
+  return {
+    ...item,
+    isSelected: false
+  };
+});
+
+✅ Здесь уже не нужно
+(✅ Здесь уже не нужно (), потому что тело функции в 
+фигурных скобках, и мы сами указываем return.
+
+______________________________________________________________
+##############################################################
+______________________________________________________________
+
+      do we need a return  keyword inside map operator in rxjs?
+      _________________________________________________________
+      
+
+✅ Short answer: Yes, return is needed inside a {} block in the 
+map operator. But it depends how you write your arrow function.
+Here's the breakdown:
+
+
+✅ ✅ 1. Implicit return — no return keyword needed
+If you write the function in one line without curly braces,
+the value is implicitly returned:
+
+map(arr => arr.map(item => ({ ...item, id: item.id + 100 })))
+No return needed here — clean and concise.
+
+
+✅ ✅ 2. Explicit return — return is required inside {}
+If you use curly braces, you must use return, just like in 
+a regular function body:
+
+map(products => {
+  return products.map(item => {
+    return {
+      ...item,
+      id: item.id + 100,
+    };
+  });
+})
+If you forget the return in this case, it will 
+return undefined.
+
+⚠️ Common mistake:
+map(products => {
+  products.map(item => ({ ...item, id: item.id + 100 }));
+})
+This returns undefined from the outer map() because the
+inner .map(...) is not returned.
+💥 this.products will become undefined.
+
+✅ Summary
+
+Syntax				Return required?
+________________________________________________________
+map(x => x * 2)			❌ No
+map(x => { return x * 2 })	✅ Yes
+map(x => { x * 2 })		💥 Invalid!
+
+
+
+______________________________________________________________
+##############################################################
+______________________________________________________________
+
+
+		which array operators (like map, foreach ... ) 
+		do need  return keyword
+		______________________________________________
+		
+When using array operators like map, forEach, filter, etc., the
+need for the return keyword depends on how you write the
+function — not the operator itself.
+
+🔧 Quick Summary:
+
+Array Method	Requires return?	Purpose
+______________________________________________________________
+map()		✅ Yes			Transforms each item, 
+					returns new array
+					
+forEach()	❌ No			Just executes a function,
+					doesn't collect results
+					
+filter()	✅ Yes			Returns true to keep an
+					item
+					
+find()		✅ Yes			Returns true to stop and 
+					return item
+					
+reduce()	✅ Yes			Returns accumulated value
+
+
+some()		✅ Yes			Returns true to stop 
+					iteration
+
+every()		✅ Yes			Returns false to stop 
+					iteration
+
+sort()		✅ Yes			Returns number to compare
+					elements
+					
+					
+				   give example for every method
+				   ______________________________
+
+✅ map()
+🔹 Трансформирует элементы и возвращает новый массив
+const nums = [1, 2, 3];
+const doubled = nums.map(num => num * 2); // [2, 4, 6]
+
+
+❌ forEach()
+🔹 Выполняет действие с каждым элементом, ничего не возвращает
+const fruits = ['apple', 'banana', 'cherry'];
+fruits.forEach(fruit => console.log(fruit));
+// Выводит: apple banana cherry
+
+
+✅ filter()
+🔹 Оставляет элементы, для которых return true
+const nums = [1, 2, 3, 4, 5];
+const even = nums.filter(num => num % 2 === 0); // [2, 4]
+
+
+✅ find()
+🔹 Возвращает первый элемент, удовлетворяющий условию
+const users = [
+  { name: 'Aibek', age: 25 },
+  { name: 'Ali', age: 30 },
+];
+
+const result = users.find(user => user.age > 26); 
+// { name: 'Ali', age: 30 }
+
+
+✅ reduce()
+🔹 Накопление значений в одно
+const nums = [1, 2, 3, 4];
+const sum = nums.reduce((acc, curr) => acc + curr, 0); // 10
+
+
+✅ some()
+🔹 Проверяет, есть ли хотя бы один элемент, удовлетворяющий 
+условию
+const ages = [18, 22, 16];
+const hasAdult = ages.some(age => age >= 18); // true
+
+
+✅ every()
+🔹 Проверяет, удовлетворяют ли все элементы условию
+const scores = [80, 90, 100];
+const allPassed = scores.every(score => score >= 50); // true
+
+
+
+✅ sort()
+🔹 Сортирует элементы (по умолчанию как строки, но можно
+указать функцию сравнения)
+const nums = [5, 2, 10, 1];
+const sorted = nums.sort((a, b) => a - b); // [1, 2, 5, 10]
+
+
+			imagine we have array with objects ,
+			every object is info about user and 
+			we need to sort be age
+			____________________________________
+			
+👤 Пример массива пользователей:
+const users = [
+  { name: "Alice", age: 32 },
+  { name: "Bob", age: 25 },
+  { name: "Charlie", age: 40 },
+];
+
+______________________________________________________________
+🔽 Сортировка по возрасту по возрастанию:		     |
+							     |
+const sortedByAge = users.sort((a, b) => a.age - b.age);     |
+==============================================================
+
+______________________________________________________________
+🔼 Сортировка по убыванию:				     |
+ 							     |
+const sortedByAgeDesc = users.sort((a, b) => b.age - a.age); |
+==============================================================
+
+______________________________________________________________
+Если нужно не менять оригинальный массив, сначала делай      |
+копию:                                                       |
+                                                             |
+const sorted = [...users].sort((a, b) => a.age - b.age);     |
+==============================================================
+
+______________________________________________________________
+##############################################################
+______________________________________________________________
+
+		      I have a question about form builder,
+		      when some fields are required and 
+		      another are not, so i need to write 
+		      logic like that if some boolean 
+		      variable is true then specific field
+		      must be required otherwhise specific 
+		      field must not be required
+		      ________________________________________
+		 
+чтобы валидатор required добавлялся или убирался динамически, 
+если некое условие (someVariable) меняется.
+
+✅ Пример с динамическим required
+
+import { Component } from '@angular/core';
+import {FormBuilder,FormGroup,Validators} from '@angular/forms'
+
+@Component({
+  selector: 'app-dynamic-form',
+  template: `
+    <form [formGroup]="myForm">
+      <input formControlName="name" placeholder="Name">
+      <div *ngIf="myForm.get('name')?.errors?.required &&
+      				myForm.get('name')?.touched">
+        Name is required
+      </div>
+
+      <input formControlName="email" placeholder="Email">
+      <div *ngIf="myForm.get('email')?.errors?.required && 
+      			      myForm.get('email')?.touched">
+        Email is required
+      </div>
+
+      <button (click)="toggleRequired()">
+      		Toggle Email Required
+      </button>
+    </form>
+  `
+})
+export class DynamicFormComponent {
+  myForm: FormGroup;
+  isEmailRequired = true; // <-- твой флаг
+
+  constructor(private fb: FormBuilder) {
+    this.myForm = this.fb.group({
+      name: ['', Validators.required],// name всегда required
+      email: ['', Validators.required]// required по умолчанию
+    });
+  }
+
+  toggleRequired() {
+    this.isEmailRequired = !this.isEmailRequired;
+
+    const emailControl = this.myForm.get('email');
+    if (this.isEmailRequired) {
+      emailControl?.setValidators(Validators.required);
+    } else {
+      emailControl?.clearValidators();
+    }
+    emailControl?.updateValueAndValidity();
+            // ⚠️ нужно вызвать для применения изменений
+  }
+}
+
+______________________________________________________________
+##############################################################
+______________________________________________________________
+
+
+ngOnInit(){
+     this.loadFaq(this.faqTabControl.value)
+}
+
+ this.faqTabControl.valueChanges
+      .pipe(takeUntil(this.unSubscribe))
+      .subscribe((param) => {
+        this.searchValue.setValue("");
+        this.filterFaqByTab(param)
+      });     
+      
+      
+  filterFaqByTab(tab) {
+    this.filteredFaq = this.allFaqs.filter((item) => {
+      return item.category === tab
+    })
+  }     
+  
+loadFaq(faqTab) {
+		    this.isLoading = true
+		    const params = {
+		      pageIndex: 0,
+		      pageSize: 150,
+		      search: "",
+		    };
+		    
+		    this.faqService
+		      .search(params)
+		      .pipe(takeUntil(this.unSubscribe),
+		      finalize(() => {
+			this.isLoading = false
+			this.filterFaqByTab(faqTab)
+		      }))
+		      .subscribe((page: Page) => {
+			this.allFaqs = page.results;
+		      });
+                 }   
+  
+   
+<app-tab-status [items]="tabCategories" 
+		[control]="faqTabControl"></app-tab-status>
+		
+<div *ngIf="isLoading">Loading...</div>
+<div *ngIf="( !isLoading && (0 === filteredFaq?.length) )">
+	Empty
+</div>
+
+<div *ngFor="let item of filteredFaq; let i = index">
+  <div (click)="showAnswer(i)"
+    *ngIf="item?.category.includes(faqTabControl.value)">
+    <div>
+      <div>
+        <div>{{ item?.title }}</div>
+        <i class="fa-solid fa-chevron-down"></i>
+      </div>
+    </div>
+    <div [ngClass]="{ 'd-none': i !== selectedIndex }">
+      <app-text-renderer 
+      	   [text]="item?.content"></app-text-renderer>
+    </div>
+  </div>
+</div>
+  
+		    когда таб меняю значение данный 
+		    отображаются только на одну секунду
+		    потом выходит "empty"
+		    ___________________________________
+		    
+		    теперь послушай мою версию, 
+		    1) так как loadFaq я вызваю в ngoninit ,
+		    	этот метод вызовится только один 
+		    	раз и присваивает все данные в 
+		    	переменную allFaqs с ним мы будем
+		    	работать в дальнейшем.
+		    	
+		    2) когда мы меняем таб то вызывается 
+		    	только метод filterFaqByTab и метод 
+		    	loadFaq не вызывается, в методе 
+		    	filterFaqByTab мы фильтруем allFaqs
+		    	и заново присваиваем отфильтрованные 
+		    	данные в переменную filteredFaq и 
+		    	соответственно у него length > 0 
+		    	так как данные реально есть 
+
+ 			и наверное ты меня не правильно понял,
+ 			loading появляется в первый раз когда
+ 			грузим все данные , а потом когда
+ 			меняем табы то случается 
+ 			слудующее - loading не показывается ,
+ 			а показывается реальные нужные 
+ 			отфильтрованные данные и они 
+ 			отображаются только на одну секунду и 
+ 			появляется empty почемуто ангуляр
+ 			думает что количество отфильтрованных
+ 			данных 0
+		     _________________________________________
+		     
+
+Ага! Теперь я тебя полностью понял 💡 Ты описал:
+
+✅ loadFaq() дергается один раз в ngOnInit, сохраняет все 
+	данные в allFaqs.
+	
+✅ Потом при смене таба вызывается только filterFaqByTab,
+	никаких запросов к API нет.
+	
+✅ Первый раз при загрузке всё ок: показывается “Loading…”,
+	потом данные.
+	
+✅ При смене таба данные появляются, но через секунду исчезают 
+	и Angular показывает “Empty”.
+
+Это значит проблема не с API и не с самим фильтром, 
+а с тем как Angular рендерит filteredFaq в шаблоне.
+
+
+
+🎯 Почему такое происходит?
+Это типичная Angular ловушка:
+
+Ты меняешь таб → Angular сразу начинает цикл обнаружения 
+	изменений (change detection).
+
+В этот момент filteredFaq сначала очищается 
+	(или Angular так воспринимает это), поэтому длина 
+	массива filteredFaq.length === 0.
+
+Angular отрабатывает *ngIf="filteredFaq.length === 0" 
+	и рендерит “Empty”.
+
+Потом filterFaqByTab всё же отрабатывает, и filteredFaq 
+	наполняется — но шаблон уже успел нарисовать Empty,
+	а потом как будто “перерисовал” список.
+
+И этот эффект длится буквально миллисекунды, но визуально
+	кажется, что список исчезает и появляется “Empty”.
+
+
+✅ Как починить по-человечески
+Чтобы Angular не увидел пустой массив вообще в момент 
+фильтрации:
+
+🅰️ Способ 1: Фильтруем в BehaviorSubject
+Вместо filteredFaq как обычного массива — сделай его 
+реактивным:
+
+import { BehaviorSubject } from 'rxjs';
+
+filteredFaq$ = new BehaviorSubject<any[]>([]);
+
+filterFaqByTab(tab: string) {
+  this.isFiltering = true;
+
+  const filtered = this.allFaq.filter((item) => (
+  
+ 	 item.category === tab) 
+  
+  )
+  
+  this.filteredFaq$.next(filtered);
+
+  this.isFiltering = false;
+}
+
+<div *ngIf="isLoading || isFiltering">Loading...</div>
+<div *ngIf="!(isLoading ||
+		isFiltering) && 
+		(filteredFaq$ | async)?.length === 0">
+		
+		Empty
+</div>
+<div *ngIf="!(isLoading || isFiltering) && 
+		(filteredFaq$ | async)?.length > 0">
+		
+  <div *ngFor="let item of filteredFaq$ | async">
+	  {{ item.title }}
+  </div>
+  
+</div>
+
+
+🅱️ Способ 2: Оставляем обычный массив, но фильтруем атомарно
+Фокус в том, чтобы Angular не видел промежуточного состояния:
+
+filterFaqByTab(tab: string) {
+  this.isFiltering = true;
+
+  const filtered = this.allFaq.filter((item) => (
+  
+  	item.category === tab)
+  	
+  	);
+
+  // Присвоение происходит только один раз
+  Promise.resolve().then(() => {
+    this.filteredFaq = filtered;
+    this.isFiltering = false;
+  });
+}
+
+Тут мы откладываем обновление данных на микротаску, 
+чтобы Angular не успел рендерить промежуточное состояние.
+
+🟢 Итог
+✅ Вариант 🅱️ проще (оставляет твой код почти без изменений).
+✅ Вариант 🅰️ реактивный (как делают сеньоры, и он не багуется 
+				даже при частых кликах).
+			
+
+______________________________________________________________
+##############################################################
+______________________________________________________________
+
+		  мне нужно редактировать текст который на веб
+		  странице как редактирую с текстовогот файла
+		  но при этом должна быть 
+		  <div>{{text}}</div>
+		  ____________________________________________
+		  
+		  
+Можно использовать атрибут contenteditable и связывать
+данные через [(ngModel)]:
+
+<div 
+  contenteditable="true" 
+  [(ngModel)]="text"
+  (input)="onTextChange($event)"
+  style="border: 1px solid #ccc; padding: 8px;"
+>
+  {{text}}
+</div>
+
+
+
+import { Component } from '@angular/core';
+
+@Component({
+  selector: 'app-text-editor',
+  templateUrl: './text-editor.component.html',
+  styleUrls: ['./text-editor.component.css'],
+})
+export class TextEditorComponent {
+  text = 'Начальный текст';
+
+  onTextChange(event: Event) {
+    const target = event.target as HTMLElement;
+    this.text = target.innerText; // обновляем текст
+  }
+}
+
+
+

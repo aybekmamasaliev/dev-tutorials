@@ -1,0 +1,103 @@
+
+у меня проект лэндинг с ssr и а хэдере есть navbar
+и при нажатии на определенное слово нужно чтобы страница
+скролилась к определенной секции , но проблема в том что
+компоненты разделены
+
+
+					       header.ts
+navigateToSection(section: string) {
+  this.router.navigate([''], {
+    queryParams: { section },
+    queryParamsHandling: 'merge',
+  });
+}
+
+					     header.html				
+<ul class="gap-4 fw_600 fs_14 d-none d-md-flex me-4"> 
+	<li (click)="navigateToSection('about')">1</li> 
+	<li (click)="navigateToSection('brands')">2</li> 
+	<li (click)="navigateToSection('contact')">3</li> 
+	<li (click)="navigateToSection('blog')">4</li> 
+</ul>
+________________________________________________________
+
+Проблема нормальная: хэдер один, секции в других 
+компонентах, прямого #id под рукой нет.
+
+1️⃣ Хэдер — ОСТАВЛЯЕМ почти как есть
+
+✅ Архитектура решения (коротко)
+Хэдер → меняет queryParam (?section=about)
+Главная страница (layout / home component):
+слушает изменения queryParams
+после рендера браузера скроллит к нужной секции
+Каждая секция имеет уникальный id
+
+2️⃣ Главный компонент страницы (HomeComponent)
+
+HTML (секции могут быть в разных компонентах)
+<app-about id="about"></app-about>
+<app-brands id="brands"></app-brands>
+<app-contact id="contact"></app-contact>
+<app-blog id="blog"></app-blog>
+
+3️⃣Создаём сервис
+
+import { Injectable, Inject, PLATFORM_ID } from '@angular/core';
+import { Router, NavigationEnd, ActivatedRoute } from '@angular/router';
+import { isPlatformBrowser } from '@angular/common';
+import { filter } from 'rxjs';
+
+@Injectable({ providedIn: 'root' })
+export class ScrollService {
+  constructor(
+    private router: Router,
+    private route: ActivatedRoute,
+    @Inject(PLATFORM_ID) private platformId: Object
+  ) {}
+
+  init(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+
+    // подписка на все навигации
+    this.router.events
+      .pipe(filter(event => event instanceof NavigationEnd))
+      .subscribe(() => {
+        // сначала пробуем фрагмент (#about)
+        const fragment = this.route.snapshot.fragment;
+        if (fragment) {
+          this.scrollTo(fragment);
+          return;
+        }
+
+        // потом query param
+        const section = this.route.snapshot.queryParams['section'];
+        if (section) {
+          this.scrollTo(section);
+        }
+      });
+  }
+
+  scrollTo(id: string) {
+    if (!isPlatformBrowser(this.platformId)) return;
+
+    setTimeout(() => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 0);
+  }
+}
+
+
+4️⃣ Инициализация сервиса в AppComponent
+
+export class AppComponent {
+  constructor(private scrollService: ScrollService) {
+    this.scrollService.init();
+  }
+}
+Теперь сервис всегда слушает навигацию и скроллит автоматически.
+
