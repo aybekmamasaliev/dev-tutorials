@@ -1,0 +1,139 @@
+act as developer and i need implement in my angular project the  
+functionality like that, i must be able to drag and drop a file
+to a stecific component in web-page and then send it into 
+server(backend)
+
+<input #fileInput type="file" 
+	hidden (change)="onSelectFileUpload($event)"
+	/>
+	
+<div id="add-file" role="button" (click)="fileInput.click()"></div>
+<div><i class="fa-solid fa-upload"></i></div>
+<div>
+   Drop your file here <p *ngIf="progress">{{ progress }}</p> <
+/div> 
+
+i already have code like this
+_______________________________________________________________
+					  mini-file-vidget.html
+    <input
+      #fileInput
+      type="file"
+      hidden
+      (change)="onSelectFileUpload($event)"
+    />
+    <div
+      *ngIf="isCRUD"
+      id="add-file"
+      role="button"
+      (click)="fileInput.click()"  // 1
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+      [class.drag-over]="isDragOver"
+    >
+	      <div class="text-center">
+		<i class="fa-solid fa-upload"></i>
+	      </div>
+	      <div class="fw_500 fs_14 text-center mt-2">
+		Drop your file here, or Browse
+	      </div>
+	      <p *ngIf="progress">{{ progress }}</p>
+    </div>
+    
+ 1)когда кликаем сюда то браузер ищет элемент #fileInput и
+ 	кликает тот элемент
+ 
+ _____________________________________________________________________
+ 						   mini-file-vidget.ts
+ 						    
+ isDragOver = false;
+   
+ onSelectFileUpload(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    input.value = ""; // 🔥 можно выбрать тот же файл снова
+    this.uploadSelectedFile(file);
+  }
+  
+  onDragOver(event: DragEvent) {
+    event.preventDefault(); //1
+    event.stopPropagation(); //2
+    this.isDragOver = true;
+  }
+  
+  onDragLeave(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver = false;
+  }
+  
+  onDrop(event: DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver = false;
+
+    const file = event.dataTransfer?.files?.[0];
+    if (!file) return;
+
+    this.uploadSelectedFile(file);
+  }
+  
+  private uploadSelectedFile(file: File) {
+    if (!this.isCRUD || !file) {
+      return;
+    }
+
+    const params = {
+      category: this.category,
+      entityId: this._entityId,
+    };
+
+    this.vfileService
+      .uploadFile(file, params)
+      .pipe(
+        takeUntil(this.unSubscribe),
+        catchError((err) => {
+          alert("Something went wrong");
+          this.progress = "";
+          return throwError(() => err);
+        }),
+      )
+      .subscribe((httpEvent: any) => {
+        if (httpEvent?.type === HttpEventType.UploadProgress) {
+          this.progress = ` ${
+            Math.round(httpEvent.loaded / httpEvent.total) * 100
+          }%`;
+        }
+
+        if (httpEvent.type === HttpEventType.Response) {
+          this.progress = ``;
+          this.load();
+        }
+      });
+  }
+  
+  1)браузер по умолчанию при drag & drop Запрещает drop
+  	Если не вызвать preventDefault() на dragover
+  	drop НЕ сработает вообще
+	курсор будет с иконкой ❌
+	файл нельзя будет отпустить в зону
+	📌 HTML5 правило:
+	Drop разрешён только если dragover отменён
+	
+  2)защита от побочных эффектов. Что происходит без него?
+  	drop-file → parent → body → window
+	Последствия:
+	родитель может перехватить событие
+	глобальные listeners могут:
+	сбросить isDragOver
+	открыть файл в браузере
+	вызвать другой drop-handler
+	
+	event.stopPropagation() - Это говорит: 
+	«Событие обработано здесь, дальше не пускай»
+	preventDefault()     разрешает drop
+	stopPropagation()    изолирует drop-зону
+___________________________________________________________
